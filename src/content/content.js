@@ -164,8 +164,32 @@
   function childFolders(parentId) {
     return Object.entries(data.folders)
       .filter(([, f]) => (f.p || null) === (parentId || null))
-      .sort(([, a], [, b]) => a.n.localeCompare(b.n, undefined, { sensitivity: 'base', numeric: true }))
+      .sort(([, a], [, b]) => (a.o || 0) - (b.o || 0) || byName(a.n, b.n))
       .map(([id]) => id);
+  }
+
+  const byName = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
+
+  /** Order value that puts a new folder at the end of its parent. */
+  function nextOrder(d, parentId) {
+    let max = -1;
+    for (const f of Object.values(d.folders)) if ((f.p || null) === (parentId || null)) max = Math.max(max, f.o || 0);
+    return max + 1;
+  }
+
+  /**
+   * Put folder `id` inside `parentId` at position `index` among its siblings,
+   * and renumber that sibling list 0..n so the order is stable.
+   */
+  function placeFolder(d, id, parentId, index) {
+    const siblings = Object.entries(d.folders)
+      .filter(([fid, f]) => fid !== id && (f.p || null) === (parentId || null))
+      .sort(([, a], [, b]) => (a.o || 0) - (b.o || 0) || byName(a.n, b.n))
+      .map(([fid]) => fid);
+    const at = Math.max(0, Math.min(index, siblings.length));
+    siblings.splice(at, 0, id);
+    d.folders[id].p = parentId || null;
+    siblings.forEach((fid, i) => { d.folders[fid].o = i; });
   }
 
   function reposIn(folderId) {
@@ -688,6 +712,9 @@
     const swatches = COLORS.map((c, i) =>
       `<button class="swatch ${f.c === i ? 'on' : ''}" style="--c:${c.hex}" data-action="color" data-color="${i}" title="${c.name}" aria-label="${c.name}"></button>`
     ).join('');
+    const sibs = childFolders(f.p);
+    const isFirst = sibs[0] === ui.menu.folderId;
+    const isLast = sibs[sibs.length - 1] === ui.menu.folderId;
     const iconChoices = ['', ...folderIcons.keys].map((k) => {
       const label = k ? folderIcons.label(k) : 'Folder';
       const on = (f.i || '') === k;
@@ -698,6 +725,11 @@
       <div class="menu" style="top:${ui.menu.y}px; left:${ui.menu.x}px" role="menu">
         <button role="menuitem" data-action="rename" data-folder="${ui.menu.folderId}">${icon('pencil', 14)} Rename</button>
         <button role="menuitem" data-action="new-sub" data-folder="${ui.menu.folderId}">${icon('plus', 14)} New subfolder</button>
+        <div class="menu-row">
+          <button data-action="move-up" data-folder="${ui.menu.folderId}" ${isFirst ? 'disabled' : ''} title="Move up">${strokeIcon('arrowUp', 14)} Up</button>
+          <button data-action="move-down" data-folder="${ui.menu.folderId}" ${isLast ? 'disabled' : ''} title="Move down">${strokeIcon('arrowDown', 14)} Down</button>
+          <button data-action="sort-level" data-folder="${ui.menu.folderId}" title="Sort this folder and the folders next to it A–Z">${strokeIcon('sortAz', 14)} A–Z</button>
+        </div>
         <div class="menu-sep"></div>
         <div class="menu-label">Color</div>
         <div class="swatches">${swatches}</div>
@@ -786,7 +818,7 @@
 
   function createFolder(parentId, name) {
     const id = newId();
-    commit((d) => { d.folders[id] = { n: name || 'New folder', p: parentId || null, c: parentId ? d.folders[parentId].c : 0, o: 0 }; });
+    commit((d) => { d.folders[id] = { n: name || 'New folder', p: parentId || null, c: parentId ? d.folders[parentId].c : 0, o: nextOrder(d, parentId) }; });
     if (parentId) expand(parentId);
     return id;
   }
@@ -888,16 +920,66 @@
     render();
   }
 
-  function moveFolder(id, newParent) {
-    if (id === newParent) return;
-    if (newParent && descendants(id).includes(newParent)) {
+  /**
+   * Move a folder relative to a target folder.
+   * zone: 'inside' (last child), 'before' / 'after' (sibling), 'first' (first child).
+   * target null means the top level.
+   */
+  function moveFolder(id, targetId, zone = 'inside') {
+    if (id === targetId) return;
+    if (targetId && descendants(id).includes(targetId)) {
       showToast("A folder can't go inside its own subfolder.");
       return;
     }
-    if ((data.folders[id].p || null) === (newParent || null)) return;
-    commit((d) => { d.folders[id].p = newParent || null; }, { undoText: `Moved “${data.folders[id].n}”` });
-    if (newParent) expand(newParent);
+    let parent;
+    let index;
+    if (!targetId) {
+      parent = null;
+      index = Infinity;
+    } else if (zone === 'before' || zone === 'after') {
+      parent = data.folders[targetId].p || null;
+      const sibs = childFolders(parent).filter((x) => x !== id);
+      index = sibs.indexOf(targetId) + (zone === 'after' ? 1 : 0);
+    } else {
+      parent = targetId;
+      index = zone === 'first' ? 0 : Infinity;
+    }
+    const name = data.folders[id].n;
+    const before = JSON.stringify(childFolders(data.folders[id].p)) + (data.folders[id].p || '');
+    commit((d) => placeFolder(d, id, parent, index));
+    const after = JSON.stringify(childFolders(data.folders[id].p)) + (data.folders[id].p || '');
+    if (before === after) return; // nothing changed
+    showToast(`Moved “${name}”`, undoFor(id));
+    if (parent) expand(parent);
     render();
+  }
+
+  // Undo for moves: remember the order snapshot taken just before the move.
+  let lastMoveSnapshot = null;
+  function undoFor() {
+    const snap = lastMoveSnapshot;
+    return () => { if (snap) { data = snap; scheduleSave(); render(); } };
+  }
+
+  function moveBy(id, delta) {
+    const f = data.folders[id];
+    const sibs = childFolders(f.p);
+    const i = sibs.indexOf(id);
+    const j = i + delta;
+    if (j < 0 || j >= sibs.length) return;
+    lastMoveSnapshot = structuredClone(data);
+    commit((d) => placeFolder(d, id, f.p, j));
+  }
+
+  function sortLevel(id) {
+    const parent = data.folders[id].p || null;
+    lastMoveSnapshot = structuredClone(data);
+    commit((d) => {
+      const sibs = Object.entries(d.folders).filter(([, f]) => (f.p || null) === parent)
+        .sort(([, a], [, b]) => byName(a.n, b.n));
+      sibs.forEach(([fid], i) => { d.folders[fid].o = i; });
+    });
+    showToast('Sorted A–Z', undoFor());
   }
 
   function dropRepos(names, targetId, fromId) {
@@ -946,6 +1028,9 @@
       const id = ui.menu.folderId;
       commit((d) => { d.folders[id].c = Number(t.dataset.color); });
     },
+    'move-up': (t) => moveBy(t.dataset.folder, -1),
+    'move-down': (t) => moveBy(t.dataset.folder, 1),
+    'sort-level': (t) => { ui.menu = null; sortLevel(t.dataset.folder); },
     'set-icon': (t) => {
       const id = ui.menu.folderId;
       const key = t.dataset.icon;
@@ -1023,7 +1108,7 @@
       const name = input.value.trim();
       if (!name) return;
       const id = newId();
-      commit((d) => { d.folders[id] = { n: name, p: null, c: Object.keys(d.folders).length % COLORS.length, o: 0 }; });
+      commit((d) => { d.folders[id] = { n: name, p: null, c: Object.keys(d.folders).length % COLORS.length, o: nextOrder(d, null) }; });
       ui.picker.checked.set(id, 'all');
       ui.picker.initial.set(id, 'none');
       ui.picker.newName = '';
@@ -1131,7 +1216,7 @@
     el.sheet.classList.remove('show');
     drag = null;
     el.panel.classList.remove('dragging', 'dragging-repo', 'dragging-folder');
-    root.querySelectorAll('.drop-over').forEach((n) => n.classList.remove('drop-over'));
+    clearDropMarks();
   }
   root.addEventListener('dragend', endDrag);
   document.addEventListener('pointermove', (e) => { if (drag && e.buttons === 0) endDrag(); }, true);
@@ -1145,9 +1230,11 @@
     if (!drag && !externalLink) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = drag && drag.kind === 'repo' && !drag.from ? 'copy' : externalLink ? 'copy' : 'move';
-    if (!target.classList.contains('drop-over')) {
-      root.querySelectorAll('.drop-over').forEach((n) => n.classList.remove('drop-over'));
-      target.classList.add('drop-over');
+    const zone = dropZone(e, target);
+    const cls = zone === 'before' ? 'drop-before' : zone === 'after' ? 'drop-after' : 'drop-over';
+    if (!target.classList.contains(cls)) {
+      clearDropMarks();
+      target.classList.add(cls);
       // Hovering over a closed folder while dragging opens it.
       clearTimeout(hoverTimer);
       const id = target.dataset.drop;
@@ -1157,9 +1244,31 @@
     }
   });
 
+  function clearDropMarks() {
+    root.querySelectorAll('.drop-over, .drop-before, .drop-after').forEach((n) => n.classList.remove('drop-over', 'drop-before', 'drop-after'));
+  }
+
+  /**
+   * Where a dragged folder would land on a folder row: the top quarter means
+   * "above", the bottom quarter "below", and the middle "inside".
+   * Repos always go inside.
+   */
+  function dropZone(e, target) {
+    if (!drag || drag.kind !== 'folder' || !target.classList.contains('folder')) return 'inside';
+    const r = target.getBoundingClientRect();
+    const y = (e.clientY - r.top) / r.height;
+    if (y < 0.28) return 'before';
+    if (y > 0.72) {
+      // Below an open folder with visible children is visually its first child.
+      const id = target.dataset.drop;
+      return ui.expanded.has(id) && childFolders(id).length ? 'first' : 'after';
+    }
+    return 'inside';
+  }
+
   root.addEventListener('dragleave', (e) => {
     const target = e.target.closest && e.target.closest('[data-drop]');
-    if (target && !target.contains(e.relatedTarget)) target.classList.remove('drop-over');
+    if (target && !target.contains(e.relatedTarget)) target.classList.remove('drop-over', 'drop-before', 'drop-after');
   });
 
   root.addEventListener('drop', (e) => {
@@ -1168,9 +1277,11 @@
     e.preventDefault();
     const dest = target.dataset.drop;
     const d = drag;
+    const zone = dropZone(e, target);
     endDrag();
     if (d && d.kind === 'folder') {
-      moveFolder(d.id, dest === 'root' ? null : dest);
+      lastMoveSnapshot = structuredClone(data);
+      moveFolder(d.id, dest === 'root' ? null : dest, zone);
     } else if (d && d.kind === 'repo' && dest !== 'root') {
       dropRepos(d.names, dest, d.from);
     } else if (!d && dest !== 'root') {

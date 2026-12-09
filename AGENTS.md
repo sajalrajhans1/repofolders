@@ -21,7 +21,7 @@ A Manifest V3 browser extension that adds a folder panel to github.com. It's pla
 1. Use the `ext` alias (`globalThis.browser || globalThis.chrome`), never bare `chrome.*`, so Firefox keeps working.
 2. Escape all user and API text with `esc()` before it goes into HTML.
 3. The token stays in `storage.local` and `background.js`. Never send data anywhere except `api.github.com`, and never add analytics.
-4. Stored data shape: folders are `{ n, p, c, o, i? }` and repos are `{ "owner/name": [folderIds] }`. Keys are short on purpose, because sync quota is about 100 KB. Never rename an existing key or folder-icon key. Add new optional fields and handle them in `normalize()`.
+4. Stored data shape: folders are `{ n: name, p: parent, c: color, o: order among siblings, i?: icon }` and repos are `{ "owner/name": [folderIds] }`. Change folder order only through `placeFolder()`, which renumbers the siblings. Keys are short on purpose, because sync quota is about 100 KB. Never rename an existing key or folder-icon key. Add new optional fields and handle them in `normalize()`.
 5. Don't add permissions to `manifest.json` without a clear reason.
 6. Every UI change must look right in both light and dark themes.
 

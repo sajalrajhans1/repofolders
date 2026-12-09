@@ -31,7 +31,8 @@ GitHub has no way to sort your own repositories into folders. Once you have doze
 - 📁 **Nested folders.** Folders inside folders, as deep as you like.
 - 🎨 **Colors and icons.** Give each folder one of 8 colors and one of 28 icons (code, web, mobile, data, games, design, AI and more).
 - ➕ **One-click filing.** Every repo has an **Add to folder** button, and a how-to card in the *Unfiled* tab walks you through it.
-- 🖱️ **Drag and drop.** Drag a repo and your folders pop up to drop it on. Folders can also be dragged into other folders.
+- 🖱️ **Drag and drop.** Drag a repo and your folders pop up to drop it on.
+- ↕️ **Your own order.** Drag a folder above or below another to reorder it, or into the middle of a folder to nest it. You can also use **Up**, **Down** or **A–Z** in the folder menu.
 - ✅ **Bulk filing.** Tick a batch of repos in the *Unfiled* tab and add them all to a folder in one go.
 - 🔗 **Drag links from GitHub.** Drop any repo link from GitHub (search results, profiles, stars) straight onto a folder.
 - 📌 **File the repo you're viewing.** On any repo page, the *This repository* card shows its folders and lets you add more.
@@ -81,7 +82,9 @@ Temporary add-ons are removed when Firefox restarts. A permanent install will be
 | File many repos at once | Tick them in *Unfiled* or *All repos*, then click **Add to folder** at the bottom |
 | Drag a repo into a folder | Grab a repo card. Your folders pop up so you can drop it on one |
 | File the repo you're viewing | Use **Add to folder** on the *This repository* card |
-| Move a folder | Drag it onto another folder, or onto the "top level" zone that appears while dragging |
+| Reorder folders | Drag a folder onto the **top or bottom edge** of another folder. A blue line shows where it will land |
+| Put a folder inside another | Drag it onto the **middle** of another folder, or onto the "top level" zone to move it back out |
+| Reorder without dragging | Folder **⋯** menu → **Up**, **Down**, or **A–Z** to sort that level by name |
 | Remove a repo from a folder | Hover the repo and click **×**. It stays on GitHub, of course |
 | Switch light or dark mode | Click the theme button (◐ / ☀ / ☾) in the panel header |
 

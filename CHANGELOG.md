@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.2.0
+
+- Reorder folders by dragging: drop on the top or bottom edge of a folder to place it above or below, or on the middle to nest it. A blue line shows where it will land.
+- Folder menu: **Up**, **Down**, and **A–Z** (sort that level by name). Moves can be undone.
+- New folders are added at the end of their level instead of being sorted by name.
+
 ## 1.1.0
 
 - **Fix:** the token instructions missed a step. GitHub's fine-grained tokens now start with no permissions, so they only saw public repos. The instructions now say to add the *Metadata* permission.

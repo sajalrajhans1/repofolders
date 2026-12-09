@@ -71,13 +71,16 @@
     flag: { label: 'Important', d: 'M5 21V4M5 4h13l-2.5 4.5L18 13H5' },
     archive: { label: 'Archive', d: 'M3 4h18v4H3zM5 8v11a1 1 0 001 1h12a1 1 0 001-1V8M10 12h4' },
     clock: { label: 'Later', d: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2' },
+    arrowUp: { label: 'Up', d: 'M12 19V5M6 11l6-6 6 6' },
+    arrowDown: { label: 'Down', d: 'M12 5v14M6 13l6 6 6-6' },
+    sortAz: { label: 'Sort', d: 'M4 8l3-4 3 4M7 4v16M14 5h6l-6 7h6M14 15h6M14 19h6' },
     sun: { label: 'Light', d: 'M12 16.5a4.5 4.5 0 100-9 4.5 4.5 0 000 9zM12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4' },
     moon: { label: 'Dark', d: 'M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z' },
     auto: { label: 'Auto', d: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 3v18', fill: 'M12 3a9 9 0 010 18z' },
   };
 
   /** Theme icons live in the same map but aren't offered for folders. */
-  const NOT_FOR_FOLDERS = new Set(['sun', 'moon', 'auto']);
+  const NOT_FOR_FOLDERS = new Set(['sun', 'moon', 'auto', 'arrowUp', 'arrowDown', 'sortAz']);
 
   function strokeIcon(name, size = 16, cls = '') {
     const ic = FOLDER_ICONS[name];
