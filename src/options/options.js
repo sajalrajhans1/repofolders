@@ -31,6 +31,7 @@ async function showTokenState() {
   const token = await store.getLocal(TOKEN_KEY, '');
   const status = $('token-status');
   if (!token) {
+    $('no-private').hidden = true;
     $('connected').hidden = true;
     $('token-form').hidden = false;
     status.textContent = 'Public repos only';
@@ -43,9 +44,12 @@ async function showTokenState() {
     $('token-form').hidden = true;
     $('login').textContent = '@' + res.login;
     $('avatar').src = res.avatar;
-    status.textContent = 'Connected';
-    status.className = 'status ok';
+    const noPrivate = res.privateRepos === false;
+    $('no-private').hidden = !noPrivate;
+    status.textContent = noPrivate ? 'Public repos only' : 'Connected';
+    status.className = noPrivate ? 'status warn-pill' : 'status ok';
   } else {
+    $('no-private').hidden = true;
     $('connected').hidden = true;
     $('token-form').hidden = false;
     status.textContent = 'Token problem';
@@ -75,6 +79,15 @@ $('token-form').addEventListener('submit', async (e) => {
   } finally {
     $('save-token').disabled = false;
   }
+});
+
+$('recheck').addEventListener('click', async () => {
+  $('recheck').disabled = true;
+  await ext.runtime.sendMessage({ type: 'cache:clear' });
+  await showTokenState();
+  $('recheck').disabled = false;
+  // Tell open GitHub tabs to reload the repo list.
+  await store.setLocal('rf_repo_refresh', Date.now());
 });
 
 $('remove-token').addEventListener('click', async () => {

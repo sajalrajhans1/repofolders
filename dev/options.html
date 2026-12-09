@@ -6,12 +6,16 @@
   <link rel="stylesheet" href="../src/options/options.css" />
 </head>
 <body>
-  <!-- Loads the real settings page markup and scripts with the fake chrome.* APIs. -->
-  <script src="mock-chrome.js"></script>
+  <!-- Loads the real settings page markup and scripts with the fake chrome.* APIs.
+       Options: ?welcome=1  ?token=1 (pretend a token is saved)  &noprivate=1 (token can't see private repos) -->
+  <!-- Cache-busted so edits always show up on refresh. -->
+  <script>document.write('<script src="mock-chrome.js?t=' + Date.now() + '"><\/script>');</script>
   <script>
+    const q = new URLSearchParams(location.search);
+    window.__mockNoPrivate = q.get('noprivate') === '1';
     chrome.commands = { getAll: async () => [{ name: 'toggle-panel', shortcut: 'Alt+Shift+F' }] };
     chrome.tabs = { create: async () => { throw new Error('not available in preview'); } };
-    const load = (src) => new Promise((r) => { const s = document.createElement('script'); s.src = src; s.onload = r; document.body.appendChild(s); });
+    const load = (src) => new Promise((r) => { const s = document.createElement('script'); s.src = src + '?t=' + Date.now(); s.onload = r; document.body.appendChild(s); });
     (async () => {
       const html = await (await fetch('../src/options/options.html')).text();
       const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -20,6 +24,7 @@
       document.body.insertAdjacentHTML('beforeend', doc.body.innerHTML);
       await load('../src/shared/storage.js');
       await RF.store.save({ v: 1, folders: { a: { n: 'Work', p: null, c: 0, o: 0 } }, repos: { 'octocat/blog': ['a'] } });
+      if (q.get('token')) await chrome.storage.local.set({ rf_token: 'github_pat_example' });
       await load('../src/options/options.js');
     })();
   </script>

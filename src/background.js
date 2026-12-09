@@ -109,7 +109,22 @@ async function testToken(token) {
   if (res.status === 401) return { ok: false, error: 'That token was rejected by GitHub.' };
   if (!res.ok) return { ok: false, error: `GitHub returned ${res.status}.` };
   const user = await res.json();
-  return { ok: true, login: user.login, avatar: user.avatar_url };
+
+  // Can this token actually see private repos? A fine-grained token made with
+  // "All repositories" but no permissions only sees public ones.
+  let privateRepos = null;
+  try {
+    const pr = await fetch(`${API}/user/repos?visibility=private&per_page=1`, { headers: headers(token.trim()) });
+    if (pr.ok) privateRepos = (await pr.json()).length > 0;
+  } catch { /* leave unknown */ }
+
+  return {
+    ok: true,
+    login: user.login,
+    avatar: user.avatar_url,
+    privateRepos,
+    fineGrained: token.trim().startsWith('github_pat_'),
+  };
 }
 
 ext.runtime.onMessage.addListener((msg, _sender, sendResponse) => {

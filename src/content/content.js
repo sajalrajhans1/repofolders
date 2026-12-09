@@ -52,6 +52,8 @@
     expanded: 'rf_expanded',
     hideLauncher: 'rf_hide_launcher',
     dismissedTokenTip: 'rf_dismissed_token_tip',
+    dismissedPrivateTip: 'rf_dismissed_private_tip',
+    dismissedFilingTip: 'rf_dismissed_filing_tip',
     theme: 'rf_theme', // auto | light | dark
   };
 
@@ -81,6 +83,8 @@
     toast: null, // { text, undo }
     hideLauncher: false,
     dismissedTokenTip: false,
+    dismissedPrivateTip: false,
+    dismissedFilingTip: false,
     themePref: 'auto',
     login: '',
     currentRepo: null,
@@ -311,6 +315,7 @@
         <div class="notice"></div>
         <main class="body" tabindex="-1"></main>
         <footer class="bulk"></footer>
+        <div class="drop-sheet" aria-hidden="true"></div>
         <div class="toast" role="status" aria-live="polite"></div>
       </aside>
       <div class="layer"></div>
@@ -320,7 +325,7 @@
   const el = {
     rf: $('.rf'), panel: $('.panel'), hd: $('.hd'), current: $('.current'), tabs: $('.tabs'),
     search: $('.search input'), notice: $('.notice'), body: $('.body'), bulk: $('.bulk'),
-    toast: $('.toast'), layer: $('.layer'), launcher: $('.launcher'),
+    toast: $('.toast'), layer: $('.layer'), launcher: $('.launcher'), sheet: $('.drop-sheet'),
   };
 
   async function injectStyles() {
@@ -429,6 +434,11 @@
         ${icon('lock', 16)}
         <span>Showing public repos only. <button class="link" data-action="settings">Add a token</button> to include your private repos.</span>
         <button class="icon-btn sm" data-action="dismiss-tip" title="Dismiss">${icon('x', 14)}</button></div>`;
+    } else if (repos.authed && !repos.loading && repos.fetchedAt && !repos.items.some((r) => r.p) && !ui.dismissedPrivateTip) {
+      html = `<div class="banner warn">
+        ${icon('lock', 16)}
+        <span>Your token isn't showing any private repos. It probably needs the <strong>Metadata</strong> permission. <button class="link" data-action="settings">See how to fix it</button></span>
+        <button class="icon-btn sm" data-action="dismiss-private-tip" title="Dismiss">${icon('x', 14)}</button></div>`;
     } else if (!ui.login && !repos.authed && !repos.loading) {
       html = `<div class="banner">Sign in to GitHub, or <button class="link" data-action="settings">add a token</button>, to load your repositories.</div>`;
     }
@@ -466,7 +476,15 @@
       </div>`;
     }
     const rows = top.filter(folderVisible).map((id) => renderFolder(id, 0)).join('');
-    return `<div class="tree" role="tree">${rows || `<div class="empty small"><p>No folders or repos match “${esc(ui.query)}”.</p></div>`}</div>
+    const unfiled = counts().unfiled;
+    const callout = unfiled && !ui.query ? `
+      <button class="callout" data-action="go-unfiled">
+        <span class="callout-ic">${icon('inbox', 16)}</span>
+        <span class="callout-text"><strong>${unfiled} repo${unfiled === 1 ? '' : 's'} not in a folder yet</strong>
+          <span>Click to start adding them to folders</span></span>
+        <span class="callout-go">${icon('chevronRight', 16)}</span>
+      </button>` : '';
+    return callout + `<div class="tree" role="tree">${rows || `<div class="empty small"><p>No folders or repos match “${esc(ui.query)}”.</p></div>`}</div>
       <div class="root-drop" data-drop="root">Drop a folder here to move it to the top level</div>`;
   }
 
@@ -502,7 +520,7 @@
       html += kids.map((k) => renderFolder(k, depth + 1)).join('');
       html += items.map((name) => renderRepoRow(name, depth + 1, id)).join('');
       if (!kids.length && !items.length && !searching) {
-        html += `<div class="row ghost" style="--d:${depth + 1}">Empty. Drop repos here.</div>`;
+        html += `<div class="row ghost" style="--d:${depth + 1}">Empty. Drag repos here, or use <em>Add to folder</em> on a repo.</div>`;
       }
     }
     return html;
@@ -583,7 +601,23 @@
       return head + `<div class="empty small"><div class="empty-art sm">${icon(ui.view === 'unfiled' ? 'check' : 'repo', 24)}</div><p>${msg}</p></div>`;
     }
 
-    return head + `<div class="cards">${names.map(renderCard).join('')}</div>`;
+    const tip = !ui.dismissedFilingTip && Object.keys(data.folders).length ? `
+      <div class="howto">
+        <div class="howto-hd"><strong>Putting repos in folders</strong>
+          <button class="icon-btn sm" data-action="dismiss-filing-tip" title="Got it">${icon('x', 14)}</button></div>
+        <ol>
+          <li>Click <span class="kbd-btn">${icon('plus', 10)} Add to folder</span> on any repo and choose folders.</li>
+          <li>Or tick several repos, then use <strong>Add to folder</strong> at the bottom.</li>
+          <li>Or drag a repo by its ${icon('grabber', 12)} handle. Your folders pop up to drop it on.</li>
+        </ol>
+      </div>` : '';
+    const noFolders = !Object.keys(data.folders).length ? `
+      <div class="howto">
+        <div class="howto-hd"><strong>Create a folder first</strong></div>
+        <p>Then you can add these repos to it.</p>
+        <button class="btn btn-sm btn-primary" data-action="new-folder">${icon('plus', 14)} New folder</button>
+      </div>` : '';
+    return noFolders + tip + head + `<div class="cards">${names.map(renderCard).join('')}</div>`;
   }
 
   function renderCard(name) {
@@ -607,10 +641,17 @@
             ${info && info.p ? '<span class="pill">Private</span>' : info ? '<span class="pill">Public</span>' : ''}
           </div>
           ${info && info.d ? `<p class="desc">${esc(info.d)}</p>` : ''}
-          ${meta.length ? `<div class="meta">${meta.join('')}</div>` : ''}
-          ${ids.length ? `<div class="chips">${ids.map(chip).join('')}</div>` : ''}
+          <div class="card-foot">
+            <div class="card-foot-l">
+              ${meta.length ? `<div class="meta">${meta.join('')}</div>` : ''}
+              ${ids.length ? `<div class="chips">${ids.map(chip).join('')}</div>` : ''}
+            </div>
+            <button class="btn btn-xs ${ids.length ? '' : 'btn-accent'}" data-action="pick" data-repo="${esc(name)}">
+              ${icon(ids.length ? 'pencil' : 'plus', 12)} ${ids.length ? 'Folders' : 'Add to folder'}
+            </button>
+          </div>
         </div>
-        <button class="icon-btn sm card-add" data-action="pick" data-repo="${esc(name)}" title="Add to folder">${icon('folderOutline', 14)}</button>
+        <span class="grip" title="Drag onto a folder">${icon('grabber', 16)}</span>
       </div>`;
   }
 
@@ -947,6 +988,9 @@
     'clear-selection': () => { ui.selected.clear(); render(); },
     reveal: (t) => reveal(t.dataset.folder),
     undo: () => { const u = ui.toast && ui.toast.undo; hideToast(); if (u) u(); },
+    'dismiss-private-tip': () => { ui.dismissedPrivateTip = true; store.setLocal(LOCAL.dismissedPrivateTip, true); render(); },
+    'dismiss-filing-tip': () => { ui.dismissedFilingTip = true; store.setLocal(LOCAL.dismissedFilingTip, true); render(); },
+    'go-unfiled': () => { ui.view = 'unfiled'; ui.selected.clear(); render(); el.body.scrollTop = 0; },
     'dismiss-tip': () => { ui.dismissedTokenTip = true; store.setLocal(LOCAL.dismissedTokenTip, true); render(); },
   };
 
@@ -1053,6 +1097,7 @@
       e.dataTransfer.effectAllowed = 'move';
     }
     if (drag) el.panel.classList.add('dragging', `dragging-${drag.kind}`);
+    if (drag && drag.kind === 'repo' && ui.view !== 'folders') showDropSheet(drag.names.length);
   });
 
   function setDragBadge(e, text) {
@@ -1064,12 +1109,32 @@
     setTimeout(() => b.remove(), 0);
   }
 
+  function showDropSheet(n) {
+    const rows = [];
+    const walk = (parent, depth) => {
+      for (const id of childFolders(parent)) {
+        const f = data.folders[id];
+        rows.push(`<div class="ds-row" data-drop="${id}" style="--d:${depth}">
+          <span class="f-icon" style="color:${COLORS[f.c % COLORS.length].hex}">${folderGlyph(f)}</span>
+          <span class="f-name">${esc(f.n)}</span></div>`);
+        walk(id, depth + 1);
+      }
+    };
+    walk(null, 0);
+    el.sheet.innerHTML = `
+      <div class="ds-hd">Drop ${n === 1 ? 'it' : `${n} repos`} on a folder</div>
+      <div class="ds-list">${rows.join('') || '<p class="muted small pad">No folders yet. Create one first.</p>'}</div>`;
+    el.sheet.classList.add('show');
+  }
+
   function endDrag() {
+    el.sheet.classList.remove('show');
     drag = null;
     el.panel.classList.remove('dragging', 'dragging-repo', 'dragging-folder');
     root.querySelectorAll('.drop-over').forEach((n) => n.classList.remove('drop-over'));
   }
   root.addEventListener('dragend', endDrag);
+  document.addEventListener('pointermove', (e) => { if (drag && e.buttons === 0) endDrag(); }, true);
 
   let hoverTimer = null;
   root.addEventListener('dragover', (e) => {
@@ -1086,7 +1151,7 @@
       // Hovering over a closed folder while dragging opens it.
       clearTimeout(hoverTimer);
       const id = target.dataset.drop;
-      if (id !== 'root' && !ui.expanded.has(id)) {
+      if (id !== 'root' && target.classList.contains('folder') && !ui.expanded.has(id)) {
         hoverTimer = setTimeout(() => { if (target.classList.contains('drop-over')) { expand(id); render(); } }, 700);
       }
     }
@@ -1154,6 +1219,7 @@
     if (area !== 'local') return;
     if (changes[LOCAL.hideLauncher]) { ui.hideLauncher = !!changes[LOCAL.hideLauncher].newValue; render(); }
     if (changes[LOCAL.theme]) { ui.themePref = changes[LOCAL.theme].newValue || 'auto'; render(); }
+    if (changes.rf_repo_refresh && ui.open) loadRepos(true);
     if (changes.rf_token) { repos.fetchedAt = 0; if (ui.open) loadRepos(true); }
   });
 
@@ -1162,14 +1228,18 @@
   async function boot() {
     await injectStyles();
     (document.body || document.documentElement).appendChild(host);
-    const [state, open, expanded, hideLauncher, dismissed, theme] = await Promise.all([
+    const [state, open, expanded, hideLauncher, dismissed, theme, dismissedPrivate, dismissedFiling] = await Promise.all([
       store.load(),
       store.getLocal(LOCAL.open, false),
       store.getLocal(LOCAL.expanded, []),
       store.getLocal(LOCAL.hideLauncher, false),
       store.getLocal(LOCAL.dismissedTokenTip, false),
       store.getLocal(LOCAL.theme, 'auto'),
+      store.getLocal(LOCAL.dismissedPrivateTip, false),
+      store.getLocal(LOCAL.dismissedFilingTip, false),
     ]);
+    ui.dismissedPrivateTip = dismissedPrivate;
+    ui.dismissedFilingTip = dismissedFiling;
     ui.themePref = THEMES.includes(theme) ? theme : 'auto';
     data = state;
     ui.expanded = new Set(expanded);

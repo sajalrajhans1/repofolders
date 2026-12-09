@@ -73,12 +73,18 @@
       onChanged: { addListener: (fn) => listeners.push(fn) },
     },
     runtime: {
-      getURL: (p) => '../' + p,
+      getURL: (p) => '../' + p + '?t=' + Date.now(),
       getManifest: () => ({ version: '1.0.0' }),
       onMessage: { addListener() {} },
       async sendMessage(msg) {
         await new Promise((r) => setTimeout(r, 300));
-        if (msg.type === 'repos:get') return { items: repos, fetchedAt: Date.now(), authed: !!window.__mockAuthed };
+        const noPrivate = !!window.__mockNoPrivate;
+        if (msg.type === 'repos:get') {
+          return { items: noPrivate ? repos.filter((r) => !r.p) : repos, fetchedAt: Date.now(), authed: !!window.__mockAuthed };
+        }
+        if (msg.type === 'token:test') {
+          return { ok: true, login: 'octocat', avatar: '../icons/icon-48.png', privateRepos: !noPrivate, fineGrained: true };
+        }
         return { ok: true };
       },
     },

@@ -3,7 +3,7 @@
   "name": "RepoFolders: Folders for GitHub",
   "short_name": "RepoFolders",
   "homepage_url": "https://github.com/sajalrajhans1/repofolders",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Organize your GitHub repositories into nested folders, right inside GitHub. Public and private repos. Synced with your browser.",
   "icons": {
     "16": "icons/icon-16.png",

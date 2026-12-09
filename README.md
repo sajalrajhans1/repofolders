@@ -30,7 +30,8 @@ GitHub has no way to sort your own repositories into folders. Once you have doze
 
 - 📁 **Nested folders.** Folders inside folders, as deep as you like.
 - 🎨 **Colors and icons.** Give each folder one of 8 colors and one of 28 icons (code, web, mobile, data, games, design, AI and more).
-- 🖱️ **Drag and drop.** Drag repos into folders, and folders into other folders. Hover over a closed folder while dragging to open it.
+- ➕ **One-click filing.** Every repo has an **Add to folder** button, and a how-to card in the *Unfiled* tab walks you through it.
+- 🖱️ **Drag and drop.** Drag a repo and your folders pop up to drop it on. Folders can also be dragged into other folders.
 - ✅ **Bulk filing.** Tick a batch of repos in the *Unfiled* tab and add them all to a folder in one go.
 - 🔗 **Drag links from GitHub.** Drop any repo link from GitHub (search results, profiles, stars) straight onto a folder.
 - 📌 **File the repo you're viewing.** On any repo page, the *This repository* card shows its folders and lets you add more.
@@ -76,7 +77,9 @@ Temporary add-ons are removed when Firefox restarts. A permanent install will be
 | Create a folder | Click **+** in the panel header |
 | Create a subfolder | Hover a folder and click its **+** |
 | Rename, recolor, change the icon or delete | Hover a folder and click **⋯** |
-| File repos | Drag them from *Unfiled* or *All repos*, or tick several and click **Add to folder** |
+| File a repo | Open the *Unfiled* tab and click **＋ Add to folder** on the repo |
+| File many repos at once | Tick them in *Unfiled* or *All repos*, then click **Add to folder** at the bottom |
+| Drag a repo into a folder | Grab a repo card. Your folders pop up so you can drop it on one |
 | File the repo you're viewing | Use **Add to folder** on the *This repository* card |
 | Move a folder | Drag it onto another folder, or onto the "top level" zone that appears while dragging |
 | Remove a repo from a folder | Hover the repo and click **×**. It stays on GitHub, of course |
@@ -89,8 +92,11 @@ Without a token, RepoFolders lists the public repos of the account you're signed
 1. Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new):
    - **Token name:** `RepoFolders`
    - **Repository access:** *All repositories*
-   - **Permissions:** leave them alone. *Metadata: Read-only* is added automatically, and it's all RepoFolders needs.
+   - **Permissions:** click **Add permissions**, search for **Metadata**, and tick it (it stays *Read-only*). It's the only permission RepoFolders needs.
+   - ⚠️ **Don't skip the Metadata step.** GitHub gives a new token *no* permissions by default, and without Metadata it can only see public repos.
 2. Click the ⚙ in the panel (or open the extension's options) and paste the token.
+
+**Already made a token and still see no private repos?** Edit the token on [GitHub's token page](https://github.com/settings/personal-access-tokens): **Edit → Add permissions → Metadata → Update**. You don't need a new token. Then click **Check again** in RepoFolders settings. The settings page warns you when a token can't see private repos.
 
 Fine-grained tokens cover one account or organization at a time. If you need repos from several organizations at once, a [classic token](https://github.com/settings/tokens/new?description=RepoFolders&scopes=repo) with the `repo` scope also works. Be aware that `repo` grants much more access than RepoFolders uses.
 

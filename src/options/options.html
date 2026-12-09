@@ -48,6 +48,19 @@
         <button class="btn" id="remove-token">Remove</button>
       </div>
 
+      <div class="warn" id="no-private" hidden>
+        <strong>This token can't see your private repos.</strong>
+        <p>GitHub created it without the <em>Metadata</em> permission. You don't need a new token, just edit this one:</p>
+        <ol>
+          <li>Open <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">your fine-grained tokens</a> and click your RepoFolders token.</li>
+          <li>Click <strong>Edit</strong>, then under <em>Permissions</em> click <strong>Add permissions</strong>.</li>
+          <li>Search for <strong>Metadata</strong>, tick it (it stays <em>Read-only</em>), and click <strong>Update</strong>.</li>
+          <li>Come back here and click <strong>Check again</strong>.</li>
+        </ol>
+        <button class="btn" id="recheck">Check again</button>
+        <p class="muted small">No private repos on this account? Then you can ignore this.</p>
+      </div>
+
       <form id="token-form" class="token-form">
         <label for="token">Personal access token</label>
         <div class="input-row">
@@ -65,7 +78,7 @@
             <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Settings → Fine-grained tokens → Generate new token</a>.</li>
             <li>Name it <code>RepoFolders</code> and pick an expiration.</li>
             <li>Under <em>Repository access</em>, choose <strong>All repositories</strong>.</li>
-            <li>Leave the permissions alone. <em>Metadata: Read-only</em> is added automatically and is all RepoFolders needs.</li>
+            <li>Under <em>Permissions</em>, click <strong>Add permissions</strong>, search for <strong>Metadata</strong>, and tick it. It stays <em>Read-only</em>. <strong>Don't skip this step:</strong> without it, the token only sees public repos.</li>
             <li>Generate the token, copy it, and paste it above.</li>
           </ol>
           <p class="muted small">Fine-grained tokens see one account or organization at a time (the <em>Resource owner</em> you pick). To list repos from several organizations, use a classic token instead: <a href="https://github.com/settings/tokens/new?description=RepoFolders&scopes=repo" target="_blank" rel="noopener">create one with the <code>repo</code> scope</a>. Note that GitHub's <code>repo</code> scope grants far more than RepoFolders uses, since classic tokens have no read-only option.</p>

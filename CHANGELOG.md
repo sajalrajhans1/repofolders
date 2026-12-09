@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.1.0
+
+- **Fix:** the token instructions missed a step. GitHub's fine-grained tokens now start with no permissions, so they only saw public repos. The instructions now say to add the *Metadata* permission.
+- Settings warns when your token can't see private repos and shows how to fix it, with a *Check again* button. The panel shows a matching warning.
+- Clearer filing: every repo card has an **Add to folder** button, the *Unfiled* tab has a how-to card, and the *Folders* tab shows how many repos still need a folder.
+- Dragging a repo from a list now pops up your folders to drop it on.
+- Dev previews always load fresh files, and the settings preview can simulate a saved token.
+
 ## 1.0.0
 
 - First release: nested folders, drag and drop, bulk filing, multi-folder repos, search, undo, Chrome Sync, private repos with a token, and backup export and import.
