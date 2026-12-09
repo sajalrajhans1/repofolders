@@ -84,9 +84,18 @@
         </span>
       </label>
       <div class="row-line">
+        <span>Appearance</span>
+        <div class="seg" role="radiogroup" aria-label="Appearance">
+          <label><input type="radio" name="theme" value="auto" /><span>Match GitHub</span></label>
+          <label><input type="radio" name="theme" value="light" /><span>Light</span></label>
+          <label><input type="radio" name="theme" value="dark" /><span>Dark</span></label>
+        </div>
+      </div>
+      <div class="row-line">
         <span>Keyboard shortcut: <kbd id="shortcut">Alt+Shift+F</kbd></span>
         <button class="btn" id="shortcuts">Change shortcut</button>
       </div>
+      <p class="muted small" id="shortcut-help" hidden>In Firefox, open <code>about:addons</code>, click the gear icon, then <em>Manage Extension Shortcuts</em>.</p>
     </section>
 
     <section class="card">

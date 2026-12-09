@@ -8,10 +8,13 @@
 (function () {
   'use strict';
 
+  // Firefox's promise-based `browser` API, or Chrome's `chrome` API.
+  const ext = globalThis.browser || globalThis.chrome;
+
   if (window.__repoFoldersLoaded) return;
   window.__repoFoldersLoaded = true;
 
-  const { store, icon } = globalThis.RF;
+  const { store, icon, strokeIcon, folderIcons } = globalThis.RF;
 
   // ---------------------------------------------------------------- constants
 
@@ -49,7 +52,11 @@
     expanded: 'rf_expanded',
     hideLauncher: 'rf_hide_launcher',
     dismissedTokenTip: 'rf_dismissed_token_tip',
+    theme: 'rf_theme', // auto | light | dark
   };
+
+  const THEMES = ['auto', 'light', 'dark'];
+  const THEME_LABEL = { auto: 'Theme: match GitHub', light: 'Theme: light', dark: 'Theme: dark' };
 
   // -------------------------------------------------------------------- state
 
@@ -74,6 +81,7 @@
     toast: null, // { text, undo }
     hideLauncher: false,
     dismissedTokenTip: false,
+    themePref: 'auto',
     login: '',
     currentRepo: null,
   };
@@ -183,6 +191,11 @@
     return out.join(' / ');
   }
 
+  /** The folder's icon (custom or the default folder shape), tinted with its color. */
+  function folderGlyph(f, size = 16) {
+    return f.i && folderIcons.keys.includes(f.i) ? strokeIcon(f.i, size) : icon('folder', size);
+  }
+
   function repoLabel(fullName) {
     const [owner, name] = fullName.split('/');
     return ui.login && owner.toLowerCase() === ui.login.toLowerCase() ? name : fullName;
@@ -257,7 +270,7 @@
     repos.error = null;
     render();
     try {
-      const res = await chrome.runtime.sendMessage({ type: 'repos:get', login: ui.login, force });
+      const res = await ext.runtime.sendMessage({ type: 'repos:get', login: ui.login, force });
       if (res && res.error) {
         repos.error = res.message || 'Could not load repositories.';
       } else if (res) {
@@ -312,7 +325,7 @@
 
   async function injectStyles() {
     try {
-      const css = await (await fetch(chrome.runtime.getURL('src/content/panel.css'))).text();
+      const css = await (await fetch(ext.runtime.getURL('src/content/panel.css'))).text();
       const style = document.createElement('style');
       style.textContent = css;
       root.prepend(style);
@@ -324,7 +337,7 @@
   // ------------------------------------------------------------------ render
 
   function render() {
-    el.rf.dataset.theme = isDark() ? 'dark' : 'light';
+    el.rf.dataset.theme = ui.themePref === 'auto' ? (isDark() ? 'dark' : 'light') : ui.themePref;
     el.rf.classList.toggle('open', ui.open);
     el.launcher.hidden = ui.hideLauncher && !ui.open;
     if (!ui.open) { renderLayer(); return; }
@@ -359,6 +372,7 @@
       <div class="hd-actions">
         <button class="icon-btn" data-action="new-folder" title="New folder">${icon('plus', 16)}</button>
         <button class="icon-btn ${repos.loading ? 'spin' : ''}" data-action="refresh" title="Refresh repository list">${icon('sync', 16)}</button>
+        <button class="icon-btn" data-action="theme" title="${THEME_LABEL[ui.themePref]} (click to change)">${strokeIcon(ui.themePref === 'auto' ? 'auto' : ui.themePref === 'dark' ? 'moon' : 'sun', 16)}</button>
         <button class="icon-btn" data-action="settings" title="Settings">${icon('gear', 16)}</button>
         <button class="icon-btn" data-action="toggle" title="Close (Esc)">${icon('x', 16)}</button>
       </div>`;
@@ -387,7 +401,7 @@
     const f = data.folders[folderId];
     if (!f) return '';
     return `<button class="chip" data-action="reveal" data-folder="${folderId}" title="${esc(folderPath(folderId))}">
-      <span class="dot" style="--c:${COLORS[f.c % COLORS.length].hex}"></span>${esc(f.n)}</button>`;
+      <span class="chip-ic" style="color:${COLORS[f.c % COLORS.length].hex}">${folderGlyph(f, 12)}</span>${esc(f.n)}</button>`;
   }
 
   function counts() {
@@ -475,7 +489,7 @@
            draggable="${editing ? 'false' : 'true'}" data-drag-folder="${id}" data-drop="${id}"
            data-action="${editing ? '' : 'toggle-folder'}" data-folder="${id}">
         <span class="chev">${icon('chevronRight', 12)}</span>
-        <span class="f-icon" style="color:${color}">${icon('folder', 16)}</span>
+        <span class="f-icon" style="color:${color}">${folderGlyph(f)}</span>
         ${name}
         <span class="badge">${n}</span>
         <span class="row-actions">
@@ -633,13 +647,21 @@
     const swatches = COLORS.map((c, i) =>
       `<button class="swatch ${f.c === i ? 'on' : ''}" style="--c:${c.hex}" data-action="color" data-color="${i}" title="${c.name}" aria-label="${c.name}"></button>`
     ).join('');
+    const iconChoices = ['', ...folderIcons.keys].map((k) => {
+      const label = k ? folderIcons.label(k) : 'Folder';
+      const on = (f.i || '') === k;
+      return `<button class="icon-choice ${on ? 'on' : ''}" data-action="set-icon" data-icon="${k}" title="${label}" aria-label="${label}">${k ? strokeIcon(k, 16) : icon('folder', 16)}</button>`;
+    }).join('');
     return `
       <div class="scrim clear" data-action="close-layer"></div>
       <div class="menu" style="top:${ui.menu.y}px; left:${ui.menu.x}px" role="menu">
         <button role="menuitem" data-action="rename" data-folder="${ui.menu.folderId}">${icon('pencil', 14)} Rename</button>
         <button role="menuitem" data-action="new-sub" data-folder="${ui.menu.folderId}">${icon('plus', 14)} New subfolder</button>
         <div class="menu-sep"></div>
+        <div class="menu-label">Color</div>
         <div class="swatches">${swatches}</div>
+        <div class="menu-label">Icon</div>
+        <div class="icon-grid" style="--c:${COLORS[f.c % COLORS.length].hex}">${iconChoices}</div>
         <div class="menu-sep"></div>
         <button role="menuitem" class="danger" data-action="delete" data-folder="${ui.menu.folderId}">${icon('trash', 14)} Delete folder</button>
       </div>`;
@@ -655,7 +677,7 @@
         rows.push(`
           <button class="pick-row ${st}" style="--d:${depth}" data-action="pick-toggle" data-folder="${id}" role="checkbox" aria-checked="${st === 'all' ? 'true' : st === 'some' ? 'mixed' : 'false'}">
             <span class="box">${st === 'all' ? icon('check', 12) : st === 'some' ? icon('dash', 12) : ''}</span>
-            <span class="f-icon" style="color:${COLORS[f.c % COLORS.length].hex}">${icon('folder', 16)}</span>
+            <span class="f-icon" style="color:${COLORS[f.c % COLORS.length].hex}">${folderGlyph(f)}</span>
             <span class="f-name">${esc(f.n)}</span>
           </button>`);
         walk(id, depth + 1);
@@ -868,21 +890,31 @@
     'new-folder': () => startNewFolder(null),
     'new-sub': (t) => { ui.menu = null; startNewFolder(t.dataset.folder); },
     refresh: () => loadRepos(true),
-    settings: () => chrome.runtime.sendMessage({ type: 'options:open' }),
+    settings: () => ext.runtime.sendMessage({ type: 'options:open' }),
     view: (t) => { ui.view = t.dataset.view; ui.selected.clear(); render(); el.body.scrollTop = 0; },
     'toggle-folder': (t) => toggleFolder(t.dataset.folder),
     menu: (t) => {
       const r = t.getBoundingClientRect();
-      const x = Math.min(r.right - 196, window.innerWidth - 210);
-      const y = Math.min(r.bottom + 4, window.innerHeight - 260);
+      const x = Math.min(r.right - 248, window.innerWidth - 256);
+      const y = Math.max(8, Math.min(r.bottom + 4, window.innerHeight - 380));
       ui.menu = { folderId: t.dataset.folder, x: Math.max(8, x), y };
       renderLayer();
     },
     rename: (t) => { ui.menu = null; ui.editing = t.dataset.folder; ui.editingIsNew = false; render(); },
     color: (t) => {
       const id = ui.menu.folderId;
-      ui.menu = null;
       commit((d) => { d.folders[id].c = Number(t.dataset.color); });
+    },
+    'set-icon': (t) => {
+      const id = ui.menu.folderId;
+      const key = t.dataset.icon;
+      commit((d) => { if (key) d.folders[id].i = key; else delete d.folders[id].i; });
+    },
+    theme: () => {
+      ui.themePref = THEMES[(THEMES.indexOf(ui.themePref) + 1) % THEMES.length];
+      store.setLocal(LOCAL.theme, ui.themePref);
+      render();
+      showToast(THEME_LABEL[ui.themePref]);
     },
     delete: (t) => { ui.menu = null; askDelete(t.dataset.folder); },
     'close-layer': () => { ui.menu = null; ui.picker = null; ui.confirm = null; renderLayer(); },
@@ -990,9 +1022,16 @@
     }
   });
 
+  // Focus can drop back to the page after a re-render, so also listen on the document.
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && ui.open && !e.defaultPrevented && document.activeElement === host) setOpen(false);
-  });
+    if (e.key !== 'Escape' || !ui.open || e.defaultPrevented) return;
+    if (ui.menu || ui.picker || ui.confirm) {
+      actions['close-layer']();
+      e.stopPropagation();
+    } else if (document.activeElement === host) {
+      setOpen(false);
+    }
+  }, true);
 
   // ---------- drag and drop
 
@@ -1107,13 +1146,14 @@
     attributes: true, attributeFilter: ['data-color-mode', 'data-dark-theme', 'data-light-theme'],
   });
 
-  chrome.runtime.onMessage.addListener((msg) => {
+  ext.runtime.onMessage.addListener((msg) => {
     if (msg && msg.type === 'panel:toggle') setOpen(!ui.open);
   });
 
-  chrome.storage.onChanged.addListener((changes, area) => {
+  ext.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     if (changes[LOCAL.hideLauncher]) { ui.hideLauncher = !!changes[LOCAL.hideLauncher].newValue; render(); }
+    if (changes[LOCAL.theme]) { ui.themePref = changes[LOCAL.theme].newValue || 'auto'; render(); }
     if (changes.rf_token) { repos.fetchedAt = 0; if (ui.open) loadRepos(true); }
   });
 
@@ -1122,13 +1162,15 @@
   async function boot() {
     await injectStyles();
     (document.body || document.documentElement).appendChild(host);
-    const [state, open, expanded, hideLauncher, dismissed] = await Promise.all([
+    const [state, open, expanded, hideLauncher, dismissed, theme] = await Promise.all([
       store.load(),
       store.getLocal(LOCAL.open, false),
       store.getLocal(LOCAL.expanded, []),
       store.getLocal(LOCAL.hideLauncher, false),
       store.getLocal(LOCAL.dismissedTokenTip, false),
+      store.getLocal(LOCAL.theme, 'auto'),
     ]);
+    ui.themePref = THEMES.includes(theme) ? theme : 'auto';
     data = state;
     ui.expanded = new Set(expanded);
     ui.hideLauncher = hideLauncher;

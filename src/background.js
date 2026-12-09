@@ -2,11 +2,14 @@
  * RepoFolders: background service worker.
  *
  * - Fetches your repository list from the GitHub API. The access token never
- *   leaves this worker or chrome.storage.local, and is only ever sent to
+ *   leaves this worker or ext.storage.local, and is only ever sent to
  *   api.github.com.
  * - Handles the toolbar button and keyboard shortcut.
  */
 'use strict';
+
+// Firefox's promise-based `browser` API, or Chrome's `chrome` API.
+const ext = globalThis.browser || globalThis.chrome;
 
 const API = 'https://api.github.com';
 const TOKEN_KEY = 'rf_token';
@@ -15,7 +18,7 @@ const CACHE_TTL_MS = 30 * 60 * 1000;
 const MAX_PAGES = 50; // 5,000 repos
 
 async function getToken() {
-  const got = await chrome.storage.local.get(TOKEN_KEY);
+  const got = await ext.storage.local.get(TOKEN_KEY);
   return (got[TOKEN_KEY] || '').trim();
 }
 
@@ -78,7 +81,7 @@ async function fetchAll(url, token) {
 async function getRepos({ login, force }) {
   const token = await getToken();
   const cacheId = token ? 'token' : `user:${login || ''}`;
-  const cached = (await chrome.storage.local.get(CACHE_KEY))[CACHE_KEY];
+  const cached = (await ext.storage.local.get(CACHE_KEY))[CACHE_KEY];
 
   if (!force && cached && cached.id === cacheId && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
     return { ...cached, authed: !!token, fromCache: true };
@@ -97,7 +100,7 @@ async function getRepos({ login, force }) {
   }
 
   const result = { id: cacheId, items: raw.map(slim), fetchedAt: Date.now() };
-  await chrome.storage.local.set({ [CACHE_KEY]: result });
+  await ext.storage.local.set({ [CACHE_KEY]: result });
   return { ...result, authed: !!token };
 }
 
@@ -109,7 +112,7 @@ async function testToken(token) {
   return { ok: true, login: user.login, avatar: user.avatar_url };
 }
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+ext.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   const run = async () => {
     switch (msg && msg.type) {
       case 'repos:get':
@@ -117,10 +120,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       case 'token:test':
         return testToken(msg.token || '');
       case 'cache:clear':
-        await chrome.storage.local.remove(CACHE_KEY);
+        await ext.storage.local.remove(CACHE_KEY);
         return { ok: true };
       case 'options:open':
-        await chrome.runtime.openOptionsPage();
+        await ext.runtime.openOptionsPage();
         return { ok: true };
       default:
         return { error: 'unknown_message' };
@@ -135,27 +138,27 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 async function togglePanel(tab) {
   const onGitHub = tab && tab.url && /^https:\/\/github\.com(\/|$)/.test(tab.url);
   if (!onGitHub) {
-    await chrome.tabs.create({ url: 'https://github.com/?repofolders=open' });
+    await ext.tabs.create({ url: 'https://github.com/?repofolders=open' });
     return;
   }
   try {
-    await chrome.tabs.sendMessage(tab.id, { type: 'panel:toggle' });
+    await ext.tabs.sendMessage(tab.id, { type: 'panel:toggle' });
   } catch {
     // Tab was open before the extension was installed: reload it to inject the script.
-    await chrome.tabs.reload(tab.id);
+    await ext.tabs.reload(tab.id);
   }
 }
 
-chrome.action.onClicked.addListener(togglePanel);
+ext.action.onClicked.addListener(togglePanel);
 
-chrome.commands.onCommand.addListener(async (command, tab) => {
+ext.commands.onCommand.addListener(async (command, tab) => {
   if (command !== 'toggle-panel') return;
-  if (!tab) [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab) [tab] = await ext.tabs.query({ active: true, currentWindow: true });
   togglePanel(tab);
 });
 
-chrome.runtime.onInstalled.addListener((details) => {
+ext.runtime.onInstalled.addListener((details) => {
   if (details.reason === 'install') {
-    chrome.tabs.create({ url: chrome.runtime.getURL('src/options/options.html?welcome=1') });
+    ext.tabs.create({ url: ext.runtime.getURL('src/options/options.html?welcome=1') });
   }
 });

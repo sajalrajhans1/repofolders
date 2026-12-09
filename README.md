@@ -1,105 +1,162 @@
 <div align="center">
-  <img src="icons/icon-128.png" width="88" alt="RepoFolders icon" />
-  <h1>RepoFolders</h1>
-  <p><strong>Nested folders for your GitHub repositories, right inside GitHub.</strong></p>
-  <p>Public and private repos · Drag and drop · Synced across your computers · Free and open source</p>
+
+<img src="icons/icon-128.png" width="96" alt="RepoFolders icon" />
+
+# RepoFolders
+
+**Nested folders for your GitHub repositories, right inside GitHub.**
+
+Free and open source · Public and private repos · Dark mode · Chrome, Edge, Brave, Arc, Opera, Vivaldi and Firefox
+
+[Install](#install) · [Features](#features) · [Private repos](#see-your-private-repos) · [Contributing](CONTRIBUTING.md) · [Privacy](PRIVACY.md)
+
 </div>
 
 <p align="center">
   <img src="docs/panel-dark.png" width="380" alt="RepoFolders panel in dark mode" />
-  &nbsp;
+  &nbsp;&nbsp;
   <img src="docs/panel-light.png" width="380" alt="RepoFolders panel in light mode" />
 </p>
 
 ---
 
-GitHub has no way to group your own repositories into folders. Once you have dozens or hundreds of repos, finding things gets painful. RepoFolders adds a side panel to github.com where you can:
+## Why?
 
-- **Create folders and subfolders**, nested as deep as you like, each with its own color.
-- **Drag and drop** repos into folders, and folders into other folders.
-- **File many repos at once**: tick them in the *Unfiled* tab and add them all to a folder.
-- **Put a repo in more than one folder** when it belongs in several places.
-- **Drag repo links straight from GitHub** (search results, profiles, stars) onto a folder.
-- **File the repo you're looking at** from the *This repository* card.
-- **Search** across folder names, repo names and descriptions.
-- **Undo** deletes, moves and removals.
-- Use it with **public and private repos**, including organization repos.
-- Keep your folders **synced** through your browser account (Chrome Sync), so they follow you to every computer.
-- Get **light and dark themes** that follow GitHub's.
+GitHub has no way to sort your own repositories into folders. Once you have dozens or hundreds of repos, your profile turns into one long list. Stars lists only cover starred repos and can't be nested, and topics are just tags.
 
-RepoFolders never changes anything on GitHub. Folders live in your browser, so they're private to you.
+**RepoFolders** adds a side panel to github.com where you build your own folder tree and file every repo into it. It never changes anything on GitHub. Your folders are stored in your browser and synced through your browser account, so they're private to you.
+
+## Features
+
+- 📁 **Nested folders.** Folders inside folders, as deep as you like.
+- 🎨 **Colors and icons.** Give each folder one of 8 colors and one of 28 icons (code, web, mobile, data, games, design, AI and more).
+- 🖱️ **Drag and drop.** Drag repos into folders, and folders into other folders. Hover over a closed folder while dragging to open it.
+- ✅ **Bulk filing.** Tick a batch of repos in the *Unfiled* tab and add them all to a folder in one go.
+- 🔗 **Drag links from GitHub.** Drop any repo link from GitHub (search results, profiles, stars) straight onto a folder.
+- 📌 **File the repo you're viewing.** On any repo page, the *This repository* card shows its folders and lets you add more.
+- 🗂️ **One repo, many folders.** A repo can live in several folders at once.
+- 🔍 **Search.** Search across folder names, repo names and descriptions.
+- ↩️ **Undo.** Undo deletes, moves and removals.
+- 🔒 **Public and private repos**, including organization repos. Private repos need a read-only token ([see below](#see-your-private-repos)).
+- 🌗 **Light and dark mode.** Matches GitHub's theme automatically, or set it yourself from the panel header or settings.
+- ☁️ **Synced.** Folders sync through your browser account (Chrome Sync, Firefox Sync and so on), and you can export or import a JSON backup.
+- ⌨️ **Keyboard shortcut.** <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> opens and closes the panel.
 
 ## Install
 
-### From source (works today)
+### Chrome, Edge, Brave, Arc, Opera, Vivaldi
 
-1. Download this repository: **Code → Download ZIP**, then unzip it. Or clone it with `git clone`.
-2. Open `chrome://extensions` (in Edge, `edge://extensions`; in Brave, `brave://extensions`).
-3. Turn on **Developer mode** (top-right toggle).
-4. Click **Load unpacked** and choose the folder that contains `manifest.json`.
-5. Open [github.com](https://github.com). Click the folder tab on the right edge of the page, click the toolbar button, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>.
+1. Download `repofolders-…-chrome.zip` from the [latest release](https://github.com/sajalrajhans1/repofolders/releases/latest) and unzip it. Or download this repository with **Code → Download ZIP**.
+2. Open your browser's extensions page:
+   - Chrome: `chrome://extensions`
+   - Edge: `edge://extensions`
+   - Brave: `brave://extensions`
+   - Opera: `opera://extensions`
+   - Vivaldi: `vivaldi://extensions`
+   - Arc: `arc://extensions`
+3. Turn on **Developer mode**.
+4. Click **Load unpacked** and select the unzipped folder (the one that contains `manifest.json`).
+5. Go to [github.com](https://github.com) and click the folder tab on the right edge of the page.
 
-It works in any Chromium browser: Chrome, Edge, Brave, Arc, Opera and Vivaldi.
+### Firefox (128 or newer)
 
-### Seeing your private repos
+1. Download `repofolders-…-firefox.zip` from the [latest release](https://github.com/sajalrajhans1/repofolders/releases/latest).
+2. Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…**, and pick the ZIP file.
+3. Open `about:addons`, click RepoFolders → **Permissions**, and allow access to `github.com` and `api.github.com`. Firefox doesn't grant these automatically.
 
-Without a token, RepoFolders lists the public repos of the account you're signed in to on GitHub. To include private and organization repos:
+Temporary add-ons are removed when Firefox restarts. A permanent install will be possible once RepoFolders is listed on addons.mozilla.org.
+
+> Safari isn't supported yet. It needs a separate Xcode wrapper, and contributions are welcome.
+
+## Using it
+
+| To… | Do this |
+| --- | --- |
+| Open the panel | Click the folder tab on the right edge of GitHub, click the toolbar button, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> |
+| Create a folder | Click **+** in the panel header |
+| Create a subfolder | Hover a folder and click its **+** |
+| Rename, recolor, change the icon or delete | Hover a folder and click **⋯** |
+| File repos | Drag them from *Unfiled* or *All repos*, or tick several and click **Add to folder** |
+| File the repo you're viewing | Use **Add to folder** on the *This repository* card |
+| Move a folder | Drag it onto another folder, or onto the "top level" zone that appears while dragging |
+| Remove a repo from a folder | Hover the repo and click **×**. It stays on GitHub, of course |
+| Switch light or dark mode | Click the theme button (◐ / ☀ / ☾) in the panel header |
+
+## See your private repos
+
+Without a token, RepoFolders lists the public repos of the account you're signed in to on GitHub. To include **private and organization repos**:
 
 1. Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new):
-   - **Repository access:** All repositories
-   - **Permissions:** leave them alone. *Metadata: read-only* is added automatically, and it's all RepoFolders needs.
-2. Open RepoFolders settings (the gear in the panel) and paste the token.
+   - **Token name:** `RepoFolders`
+   - **Repository access:** *All repositories*
+   - **Permissions:** leave them alone. *Metadata: Read-only* is added automatically, and it's all RepoFolders needs.
+2. Click the ⚙ in the panel (or open the extension's options) and paste the token.
 
-Fine-grained tokens cover one account or organization at a time. If you need repos from several organizations, a classic token with the `repo` scope works too. Be aware that GitHub's `repo` scope grants much more access than RepoFolders uses.
+Fine-grained tokens cover one account or organization at a time. If you need repos from several organizations at once, a [classic token](https://github.com/settings/tokens/new?description=RepoFolders&scopes=repo) with the `repo` scope also works. Be aware that `repo` grants much more access than RepoFolders uses.
 
-**Where does the token go?** It's stored in `chrome.storage.local` on your computer only, so it never syncs. It's only ever sent to `api.github.com`, and only from the extension's background worker. GitHub pages never see it. See [PRIVACY.md](PRIVACY.md).
+**Where does the token go?** It's stored in your browser's local extension storage and never syncs. It's only sent to `api.github.com`, and only from the extension's background worker, so GitHub pages never see it. Details are in [PRIVACY.md](PRIVACY.md).
 
 ## How it works
 
-| Piece | File | What it does |
-| --- | --- | --- |
-| Panel | `src/content/content.js`, `panel.css` | Injected into github.com inside a Shadow DOM, so it can't clash with GitHub's styles. |
-| Storage | `src/shared/storage.js` | Folder tree in `chrome.storage.sync`, compressed (deflate + base64) and split into chunks to fit Chrome's sync limits. |
-| Background | `src/background.js` | Calls the GitHub API, caches the repo list for 30 minutes, and handles the toolbar button and shortcut. |
-| Settings | `src/options/` | Token, panel preferences, backup export and import. |
+```
+manifest.json            Extension manifest (Manifest V3)
+src/
+  background.js          GitHub API calls, 30-minute repo cache, toolbar button and shortcut
+  shared/storage.js      Folder tree: compressed and chunked into browser sync storage
+  content/content.js     The panel UI, injected into github.com inside a Shadow DOM
+  content/panel.css      Panel styles (light and dark themes)
+  content/icons.js       Octicons plus RepoFolders' own folder icons
+  options/               Settings page: token, appearance, backup and restore
+scripts/
+  build.mjs              Builds dist/chrome and dist/firefox
+  make_icons.py          Regenerates the extension icons
+dev/                     Browser previews of the panel and settings with fake data
+```
 
-Chrome Sync gives each extension 100 KB. After compression that holds thousands of filed repos. If you ever get close, the settings page shows how much you're using, and **Export backup** saves everything to a JSON file.
-
-There's no build step, framework or dependency. It's plain JavaScript, HTML and CSS.
+- **No build step, no framework, no dependencies.** It's plain JavaScript, HTML and CSS that you can read in one sitting.
+- **Shadow DOM.** The panel can't clash with GitHub's styles, and GitHub's styles can't break it.
+- **Fits in browser sync.** Browser sync allows about 100 KB per extension. RepoFolders compresses your folder tree (deflate + base64) and splits it across keys, which leaves room for thousands of filed repos. The settings page shows how much you're using.
 
 ## Development
 
 ```bash
-git clone <this repo>
+git clone https://github.com/sajalrajhans1/repofolders.git
 cd repofolders
 ```
 
-- **Try the real extension:** load the folder unpacked (see Install). After editing, click the reload icon on the extension's card in `chrome://extensions`, then refresh GitHub.
-- **Iterate on the UI fast:** serve the folder and open the dev preview, which fakes the `chrome.*` APIs with sample data:
+**Run the real extension.** Load the folder unpacked (see [Install](#install)). After a change, click ↻ on the extension's card, then refresh GitHub.
 
-  ```bash
-  python -m http.server 5173
-  # open http://localhost:5173/dev/preview.html
-  # options: ?theme=dark  &authed=1  &empty=1  &closed=1
-  ```
+**Work on the UI quickly.** The `dev/` pages fake the browser APIs with sample repos and folders, so you can edit and refresh without reloading the extension:
 
-- **Icons:** `python scripts/make_icons.py` (needs Pillow) regenerates `icons/`.
+```bash
+python -m http.server 5173
+# Panel:    http://localhost:5173/dev/preview.html   (?theme=dark  &authed=1  &empty=1  &closed=1)
+# Settings: http://localhost:5173/dev/options.html   (?welcome=1)
+```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+**Build for each browser:**
 
-## Roadmap ideas
+```bash
+node scripts/build.mjs      # → dist/chrome and dist/firefox
+```
 
-Contributions welcome! Some ideas:
+**Release:** bump `version` in `manifest.json`, add notes to `CHANGELOG.md`, then push a tag such as `v1.1.0`. GitHub Actions builds both ZIPs and publishes a release.
 
-- [ ] Firefox support (Manifest V3 with `browser_specific_settings`)
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. If you work with an AI coding agent, point it at [AGENTS.md](AGENTS.md).
+
+## Roadmap
+
+Ideas welcome! Open an issue or a pull request.
+
+- [ ] Publish to the Chrome Web Store, Edge Add-ons and addons.mozilla.org
 - [ ] Drag to reorder folders manually
 - [ ] Show folder chips on GitHub's own repository list
-- [ ] Optional sync through a private Gist, for syncing across different browsers
-- [ ] Keyboard navigation in the folder tree
-- [ ] Folder-level notes or emoji icons
+- [ ] Optional sync through a private Gist, to share folders across different browsers
+- [ ] Full keyboard navigation in the folder tree
+- [ ] Safari support
 
 ## License
 
-[MIT](LICENSE). Icons in the panel come from GitHub's [Octicons](https://github.com/primer/octicons) (MIT).
+[MIT](LICENSE). The GitHub-style icons come from [Octicons](https://github.com/primer/octicons) (MIT).
 
 RepoFolders is an independent project, not affiliated with or endorsed by GitHub.

@@ -524,7 +524,7 @@
 
 .menu {
   position: fixed;
-  width: 196px;
+  width: 248px;
   padding: 6px;
   background: var(--bg-elev);
   border-radius: 10px;
@@ -545,7 +545,24 @@
 .menu > button.danger, .menu > button.danger .ic { color: var(--danger); }
 .menu > button.danger:hover { background: var(--danger-subtle); }
 .menu-sep { height: 1px; margin: 6px -6px; background: var(--border-muted); }
-.swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; padding: 4px; }
+.menu-label {
+  padding: 6px 8px 2px;
+  font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--fg-subtle);
+}
+.swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; padding: 6px 8px; justify-items: center; }
+.icon-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 4px 4px 2px; }
+.icon-choice {
+  width: 28px; height: 28px;
+  display: grid; place-items: center;
+  border-radius: 6px;
+  color: var(--fg-muted);
+  transition: background 0.1s, color 0.1s;
+}
+.icon-choice:hover { background: var(--bg-hover); color: var(--c); }
+.icon-choice.on { color: var(--c); background: var(--bg-active); box-shadow: inset 0 0 0 1.5px var(--c); }
+.chip-ic { display: grid; place-items: center; flex: none; }
 .swatch {
   width: 18px; height: 18px; border-radius: 50%;
   background: var(--c) !important;

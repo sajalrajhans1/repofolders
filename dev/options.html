@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>RepoFolders settings (dev preview)</title>
+  <link rel="stylesheet" href="../src/options/options.css" />
+</head>
+<body>
+  <!-- Loads the real settings page markup and scripts with the fake chrome.* APIs. -->
+  <script src="mock-chrome.js"></script>
+  <script>
+    chrome.commands = { getAll: async () => [{ name: 'toggle-panel', shortcut: 'Alt+Shift+F' }] };
+    chrome.tabs = { create: async () => { throw new Error('not available in preview'); } };
+    const load = (src) => new Promise((r) => { const s = document.createElement('script'); s.src = src; s.onload = r; document.body.appendChild(s); });
+    (async () => {
+      const html = await (await fetch('../src/options/options.html')).text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      doc.querySelectorAll('script').forEach((s) => s.remove());
+      doc.querySelectorAll('img[src]').forEach((i) => { i.src = '../icons/' + i.getAttribute('src').split('/').pop(); });
+      document.body.insertAdjacentHTML('beforeend', doc.body.innerHTML);
+      await load('../src/shared/storage.js');
+      await RF.store.save({ v: 1, folders: { a: { n: 'Work', p: null, c: 0, o: 0 } }, repos: { 'octocat/blog': ['a'] } });
+      await load('../src/options/options.js');
+    })();
+  </script>
+</body>
+</html>

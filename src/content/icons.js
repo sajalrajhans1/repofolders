@@ -36,6 +36,59 @@
     return `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="${d}"/></svg>`;
   }
 
+  /*
+   * Folder icons you can pick from the folder menu. Simple 24px stroke
+   * drawings made for RepoFolders, tinted with the folder's color.
+   * Keys are stored in sync data, so never rename one; only add new ones.
+   */
+  const FOLDER_ICONS = {
+    code: { label: 'Code', d: 'M8 7l-5 5 5 5M16 7l5 5-5 5' },
+    terminal: { label: 'Terminal', d: 'M4 17l6-5-6-5M12 19h8' },
+    globe: { label: 'Web', d: 'M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z' },
+    phone: { label: 'Mobile', d: 'M7.5 2h9A1.5 1.5 0 0118 3.5v17a1.5 1.5 0 01-1.5 1.5h-9A1.5 1.5 0 016 20.5v-17A1.5 1.5 0 017.5 2zM11 18h2' },
+    database: { label: 'Data', d: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3' },
+    cloud: { label: 'Cloud', d: 'M7 18a4 4 0 01-.6-7.96A6 6 0 0117.7 9.1 4.5 4.5 0 0117.5 18z' },
+    box: { label: 'Package', d: 'M3 7.5L12 3l9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9' },
+    flask: { label: 'Experiments', d: 'M9 3h6M10 3v6l-5.4 9.4A1.7 1.7 0 006.1 21h11.8a1.7 1.7 0 001.5-2.6L14 9V3M7.2 15h9.6' },
+    bug: { label: 'Bugs', d: 'M8 10h8v5a4 4 0 01-8 0zM9.5 10V8.5a2.5 2.5 0 015 0V10M4 13h4M16 13h4M5 8.5l3 2M19 8.5l-3 2M5 19l3-2M19 19l-3-2' },
+    rocket: { label: 'Launch', d: 'M12 15l-3-3c1.2-4.2 4.4-7.8 11-9-1.2 6.6-4.8 9.8-8 12zM9 12H5.5l2.5-4h4M12 15v3.5l4-2.5v-4M6.5 16.5C5 17 4.2 18.6 4 20.5c1.9-.2 3.5-1 4-2.5' },
+    bolt: { label: 'Fast', d: 'M13 2L4 14h7l-1 8 9-12h-7z' },
+    star: { label: 'Favorites', d: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 2.9 1-6.2L3 9.6l6.2-.9z' },
+    heart: { label: 'Loved', d: 'M12 20s-7-4.4-9-8.5C1.6 8.4 3.6 5 7 5c2 0 3.3 1.2 5 3 1.7-1.8 3-3 5-3 3.4 0 5.4 3.4 4 6.5-2 4.1-9 8.5-9 8.5z' },
+    sparkle: { label: 'AI', d: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z' },
+    briefcase: { label: 'Work', d: 'M4 8h16a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1zM8.5 8V5.5A1.5 1.5 0 0110 4h4a1.5 1.5 0 011.5 1.5V8M3 13.5h18' },
+    users: { label: 'Team', d: 'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20v-.5a6.5 6.5 0 0113 0v.5M16 4.3a3.5 3.5 0 010 6.4M21.5 20v-.5a6.5 6.5 0 00-3.5-5.8' },
+    book: { label: 'Docs', d: 'M4 19.5v-15A1.5 1.5 0 015.5 3H20v15H5.5A1.5 1.5 0 004 19.5zm0 0A1.5 1.5 0 005.5 21H20v-3M8 7h8' },
+    cap: { label: 'Learning', d: 'M2 9.5l10-5 10 5-10 5zM6 11.5V16c3 2 9 2 12 0v-4.5M22 9.5V15' },
+    gamepad: { label: 'Games', d: 'M6.5 7.5h11a4.5 4.5 0 014.4 5.4l-.6 2.9a2.4 2.4 0 01-4.1 1.1L15 14.5H9l-2.2 2.4a2.4 2.4 0 01-4.1-1.1l-.6-2.9a4.5 4.5 0 014.4-5.4zM7.5 10v3M6 11.5h3M15.5 11h.01M17.5 12.5h.01' },
+    brush: { label: 'Design', d: 'M12 3a9 9 0 000 18c1 0 1.6-.7 1.6-1.5 0-.9-.7-1.2-.7-2.1 0-.8.7-1.4 1.5-1.4H17a4 4 0 004-4c0-5-4-9-9-9zM7.5 11.5h.01M9.5 7.5h.01M14.5 7.5h.01M17 11h.01' },
+    music: { label: 'Music', d: 'M9 18V5.5l11-2V16M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z' },
+    camera: { label: 'Media', d: 'M4 7h3l2-3h6l2 3h3a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1zM12 16.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z' },
+    home: { label: 'Personal', d: 'M3 11l9-8 9 8M5.5 9v11.5h13V9M10 20.5V15h4v5.5' },
+    leaf: { label: 'Green', d: 'M5 19C5 10.5 10 5 20 4c-.8 10-6.2 15-15 15zM5 19l7.5-7.5' },
+    lock: { label: 'Private', d: 'M6 11h12a1 1 0 011 1v8a1 1 0 01-1 1H6a1 1 0 01-1-1v-8a1 1 0 011-1zM8 11V7.5a4 4 0 018 0V11' },
+    flag: { label: 'Important', d: 'M5 21V4M5 4h13l-2.5 4.5L18 13H5' },
+    archive: { label: 'Archive', d: 'M3 4h18v4H3zM5 8v11a1 1 0 001 1h12a1 1 0 001-1V8M10 12h4' },
+    clock: { label: 'Later', d: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2' },
+    sun: { label: 'Light', d: 'M12 16.5a4.5 4.5 0 100-9 4.5 4.5 0 000 9zM12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4' },
+    moon: { label: 'Dark', d: 'M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z' },
+    auto: { label: 'Auto', d: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 3v18', fill: 'M12 3a9 9 0 010 18z' },
+  };
+
+  /** Theme icons live in the same map but aren't offered for folders. */
+  const NOT_FOR_FOLDERS = new Set(['sun', 'moon', 'auto']);
+
+  function strokeIcon(name, size = 16, cls = '') {
+    const ic = FOLDER_ICONS[name];
+    if (!ic) return '';
+    const fill = ic.fill ? `<path d="${ic.fill}" fill="currentColor" stroke="none"/>` : '';
+    return `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${fill}<path d="${ic.d}"/></svg>`;
+  }
+
+  const folderIconKeys = Object.keys(FOLDER_ICONS).filter((k) => !NOT_FOR_FOLDERS.has(k));
+
   globalThis.RF = globalThis.RF || {};
   globalThis.RF.icon = icon;
+  globalThis.RF.strokeIcon = strokeIcon;
+  globalThis.RF.folderIcons = { keys: folderIconKeys, label: (k) => (FOLDER_ICONS[k] || {}).label || k };
 })();

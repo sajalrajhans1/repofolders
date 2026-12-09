@@ -1,5 +1,8 @@
 'use strict';
 
+// Firefox's promise-based `browser` API, or Chrome's `chrome` API.
+const ext = globalThis.browser || globalThis.chrome;
+
 const { store } = globalThis.RF;
 const $ = (id) => document.getElementById(id);
 
@@ -34,7 +37,7 @@ async function showTokenState() {
     status.className = 'status';
     return;
   }
-  const res = await chrome.runtime.sendMessage({ type: 'token:test', token });
+  const res = await ext.runtime.sendMessage({ type: 'token:test', token });
   if (res && res.ok) {
     $('connected').hidden = false;
     $('token-form').hidden = true;
@@ -59,13 +62,13 @@ $('token-form').addEventListener('submit', async (e) => {
   $('save-token').disabled = true;
   setMsg(msg, 'Checking with GitHub…');
   try {
-    const res = await chrome.runtime.sendMessage({ type: 'token:test', token });
+    const res = await ext.runtime.sendMessage({ type: 'token:test', token });
     if (!res || !res.ok) {
       setMsg(msg, (res && (res.error || res.message)) || 'Could not reach GitHub.', 'bad');
       return;
     }
     await store.setLocal(TOKEN_KEY, token);
-    await chrome.runtime.sendMessage({ type: 'cache:clear' });
+    await ext.runtime.sendMessage({ type: 'cache:clear' });
     $('token').value = '';
     setMsg(msg, '');
     await showTokenState();
@@ -75,8 +78,8 @@ $('token-form').addEventListener('submit', async (e) => {
 });
 
 $('remove-token').addEventListener('click', async () => {
-  await chrome.storage.local.remove(TOKEN_KEY);
-  await chrome.runtime.sendMessage({ type: 'cache:clear' });
+  await ext.storage.local.remove(TOKEN_KEY);
+  await ext.runtime.sendMessage({ type: 'cache:clear' });
   await showTokenState();
 });
 
@@ -84,14 +87,42 @@ $('remove-token').addEventListener('click', async () => {
 
 $('show-launcher').addEventListener('change', (e) => store.setLocal(HIDE_LAUNCHER, !e.target.checked));
 
-$('shortcuts').addEventListener('click', () => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }));
+$('shortcuts').addEventListener('click', async () => {
+  try {
+    await ext.tabs.create({ url: 'chrome://extensions/shortcuts' });
+  } catch {
+    // Firefox: shortcuts live under about:addons → gear menu → Manage Extension Shortcuts.
+    $('shortcut-help').hidden = false;
+  }
+});
 
 async function showShortcut() {
   try {
-    const cmds = await chrome.commands.getAll();
+    const cmds = await ext.commands.getAll();
     const c = cmds.find((x) => x.name === 'toggle-panel');
     $('shortcut').textContent = (c && c.shortcut) || 'Not set';
   } catch { /* commands API unavailable in some browsers */ }
+}
+
+const THEME_KEY = 'rf_theme';
+
+function applyTheme(pref) {
+  if (pref === 'light' || pref === 'dark') document.documentElement.dataset.theme = pref;
+  else delete document.documentElement.dataset.theme;
+}
+
+document.querySelectorAll('input[name="theme"]').forEach((r) =>
+  r.addEventListener('change', () => {
+    store.setLocal(THEME_KEY, r.value);
+    applyTheme(r.value);
+  })
+);
+
+async function showTheme() {
+  const pref = await store.getLocal(THEME_KEY, 'auto');
+  const radio = document.querySelector(`input[name="theme"][value="${pref}"]`) || document.querySelector('input[name="theme"][value="auto"]');
+  radio.checked = true;
+  applyTheme(pref);
 }
 
 // ---------------------------------------------------------------- data
@@ -160,10 +191,11 @@ $('reset').addEventListener('click', async () => {
 // ---------------------------------------------------------------- boot
 
 (async function init() {
-  $('version').textContent = 'v' + chrome.runtime.getManifest().version;
+  $('version').textContent = 'v' + ext.runtime.getManifest().version;
   if (new URLSearchParams(location.search).get('welcome')) $('welcome').hidden = false;
   $('show-launcher').checked = !(await store.getLocal(HIDE_LAUNCHER, false));
   showShortcut();
+  showTheme();
   showData();
   showTokenState();
   store.onChange(showData);
