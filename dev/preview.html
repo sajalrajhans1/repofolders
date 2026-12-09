@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>RepoFolders dev preview</title>
+  <!-- Pretend to be a GitHub repo page. -->
+  <meta name="user-login" content="octocat" />
+  <meta name="octolytics-dimension-repository_nwo" content="octocat/chat-app" />
+  <style>
+    body { margin: 0; font: 14px -apple-system, "Segoe UI", sans-serif; background: #fff; color: #1f2328; }
+    body.dark { background: #0d1117; color: #f0f6fc; }
+    .fake { max-width: 760px; padding: 32px; }
+    .fake .bar { height: 12px; border-radius: 6px; background: rgba(128,128,128,.18); margin: 14px 0; }
+    .fake a { color: #4493f8; }
+  </style>
+</head>
+<body>
+  <div class="fake">
+    <h2>Dev preview</h2>
+    <p>Add <code>?theme=dark</code> for dark mode and <code>&amp;authed=1</code> to hide the token tip. Drag these links into folders:
+      <a href="https://github.com/octocat/blog">octocat/blog</a>, <a href="https://github.com/torvalds/linux">torvalds/linux</a></p>
+    <div class="bar" style="width:80%"></div><div class="bar" style="width:60%"></div><div class="bar" style="width:70%"></div>
+  </div>
+  <script>
+    const q = new URLSearchParams(location.search);
+    if (q.get('theme') === 'dark') document.body.classList.add('dark');
+    window.__mockAuthed = q.get('authed') === '1';
+  </script>
+  <script src="mock-chrome.js"></script>
+  <script>
+    // Seed some folders so the tree has something to show (skip with ?empty=1).
+    if (!q.get('empty')) {
+      window.__seed = {
+        v: 1,
+        folders: {
+          work: { n: 'Work', p: null, c: 0, o: 0 },
+          api: { n: 'Backend', p: 'work', c: 0, o: 0 },
+          fe: { n: 'Frontend', p: 'work', c: 5, o: 0 },
+          side: { n: 'Side projects', p: null, c: 1, o: 0 },
+          games: { n: 'Games', p: 'side', c: 6, o: 0 },
+          learn: { n: 'Learning', p: null, c: 2, o: 0 },
+          arch: { n: 'Archive', p: null, c: 7, o: 0 },
+        },
+        repos: {
+          'acme-org/billing-service': ['api'], 'octocat/api-gateway': ['api'], 'octocat/go-url-shortener': ['api', 'side'],
+          'octocat/weather-dashboard': ['fe'], 'octocat/design-tokens': ['fe'], 'octocat/landing-page': ['fe'],
+          'octocat/game-jam-2025': ['games'], 'octocat/rust-raytracer': ['games', 'learn'],
+          'octocat/chat-app': ['side'], 'octocat/discord-bot': ['side'],
+          'octocat/advent-of-code': ['learn'], 'octocat/ml-playground': ['learn'],
+          'octocat/old-experiments': ['arch'],
+        },
+      };
+    }
+  </script>
+  <script src="../src/shared/storage.js"></script>
+  <script>
+    (async () => {
+      if (window.__seed) await RF.store.save(window.__seed);
+      await chrome.storage.local.set({ rf_panel_open: q.get('closed') !== '1', rf_expanded: ['work', 'side', 'fe'] });
+      for (const src of ['../src/content/icons.js', '../src/content/content.js']) {
+        await new Promise((res) => { const s = document.createElement('script'); s.src = src; s.onload = res; document.body.appendChild(s); });
+      }
+    })();
+  </script>
+</body>
+</html>

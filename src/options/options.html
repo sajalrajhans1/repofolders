@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RepoFolders settings</title>
+  <link rel="icon" href="../../icons/icon-32.png" />
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <img class="mark" src="../../icons/icon-128.png" alt="" width="48" height="48" />
+      <div>
+        <h1>RepoFolders</h1>
+        <p class="lede">Folders for your GitHub repositories.</p>
+      </div>
+      <span class="version" id="version"></span>
+    </header>
+
+    <section class="welcome" id="welcome" hidden>
+      <h2>You're all set</h2>
+      <ol class="steps">
+        <li><strong>Open GitHub.</strong> Click the folder tab on the right edge of any GitHub page, the RepoFolders toolbar button, or press <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd>.</li>
+        <li><strong>Make folders.</strong> Use <em>+</em> to create one, and the <em>+</em> on any folder for a subfolder. Nest as deep as you like.</li>
+        <li><strong>File your repos.</strong> Drag repos from the <em>Unfiled</em> tab into folders, select several at once, or use <em>Add to folder</em> while you're on a repo's page.</li>
+      </ol>
+      <p class="hint">Want your private repos too? Add a token below. It takes about a minute.</p>
+      <a class="btn primary" href="https://github.com/?repofolders=open" target="_blank" rel="noopener">Open GitHub</a>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">
+        <h2>GitHub access</h2>
+        <span class="status" id="token-status"></span>
+      </div>
+      <p class="muted">
+        Without a token, RepoFolders lists the public repos of whoever is signed in to GitHub.
+        Add a read-only token to include <strong>private</strong> and organization repos.
+      </p>
+
+      <div class="connected" id="connected" hidden>
+        <img id="avatar" alt="" width="40" height="40" />
+        <div>
+          <div>Connected as <strong id="login"></strong></div>
+          <div class="muted small">The token is stored only in this browser and is sent only to api.github.com.</div>
+        </div>
+        <button class="btn" id="remove-token">Remove</button>
+      </div>
+
+      <form id="token-form" class="token-form">
+        <label for="token">Personal access token</label>
+        <div class="input-row">
+          <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_… or ghp_…" />
+          <button class="btn primary" type="submit" id="save-token">Save and test</button>
+        </div>
+        <p class="msg" id="token-msg" role="status"></p>
+      </form>
+
+      <details class="how">
+        <summary>How do I create a token?</summary>
+        <div class="how-body">
+          <h3>Recommended: fine-grained token (read-only)</h3>
+          <ol>
+            <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Settings → Fine-grained tokens → Generate new token</a>.</li>
+            <li>Name it <code>RepoFolders</code> and pick an expiration.</li>
+            <li>Under <em>Repository access</em>, choose <strong>All repositories</strong>.</li>
+            <li>Leave the permissions alone. <em>Metadata: Read-only</em> is added automatically and is all RepoFolders needs.</li>
+            <li>Generate the token, copy it, and paste it above.</li>
+          </ol>
+          <p class="muted small">Fine-grained tokens see one account or organization at a time (the <em>Resource owner</em> you pick). To list repos from several organizations, use a classic token instead: <a href="https://github.com/settings/tokens/new?description=RepoFolders&scopes=repo" target="_blank" rel="noopener">create one with the <code>repo</code> scope</a>. Note that GitHub's <code>repo</code> scope grants far more than RepoFolders uses, since classic tokens have no read-only option.</p>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <div class="card-hd"><h2>Panel</h2></div>
+      <label class="toggle">
+        <input type="checkbox" id="show-launcher" />
+        <span class="switch"></span>
+        <span>
+          <strong>Show the folder tab on GitHub pages</strong>
+          <span class="muted small block">Turn off to open the panel only from the toolbar button or keyboard shortcut.</span>
+        </span>
+      </label>
+      <div class="row-line">
+        <span>Keyboard shortcut: <kbd id="shortcut">Alt+Shift+F</kbd></span>
+        <button class="btn" id="shortcuts">Change shortcut</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd"><h2>Your folders</h2></div>
+      <div class="stats">
+        <div><span class="num" id="n-folders">0</span><span class="muted small">folders</span></div>
+        <div><span class="num" id="n-repos">0</span><span class="muted small">filed repos</span></div>
+        <div class="usage">
+          <div class="bar"><span id="usage-bar"></span></div>
+          <span class="muted small" id="usage-text"></span>
+        </div>
+      </div>
+      <p class="muted small">Folders sync through your browser account (Chrome Sync, or your browser's equivalent), so they show up on every computer where you're signed in.</p>
+      <div class="actions">
+        <button class="btn" id="export">Export backup</button>
+        <label class="btn" for="import">Import backup</label>
+        <input type="file" id="import" accept="application/json,.json" hidden />
+        <span class="spacer"></span>
+        <button class="btn danger" id="reset">Delete all folders</button>
+      </div>
+      <p class="msg" id="data-msg" role="status"></p>
+    </section>
+
+    <footer class="foot">
+      RepoFolders is free and open source under the MIT license. It is not affiliated with GitHub.
+    </footer>
+  </main>
+
+  <dialog id="confirm">
+    <form method="dialog">
+      <h3 id="confirm-title"></h3>
+      <p id="confirm-body" class="muted"></p>
+      <div class="dlg-actions">
+        <button class="btn" value="cancel">Cancel</button>
+        <button class="btn danger" value="ok" id="confirm-ok">Confirm</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="../shared/storage.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

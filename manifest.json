@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "RepoFolders: Folders for GitHub",
+  "short_name": "RepoFolders",
+  "version": "1.0.0",
+  "description": "Organize your GitHub repositories into nested folders, right inside GitHub. Public and private repos. Synced with your browser.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "RepoFolders: toggle the folder panel",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "permissions": ["storage"],
+  "host_permissions": ["https://github.com/*", "https://api.github.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://github.com/*"],
+      "js": ["src/shared/storage.js", "src/content/icons.js", "src/content/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["src/content/panel.css"],
+      "matches": ["https://github.com/*"],
+      "use_dynamic_url": true
+    }
+  ],
+  "options_page": "src/options/options.html",
+  "commands": {
+    "toggle-panel": {
+      "suggested_key": { "default": "Alt+Shift+F" },
+      "description": "Toggle the folder panel on GitHub"
+    }
+  }
+}
